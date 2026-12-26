@@ -20,7 +20,7 @@ uv run git-time-machine-gui .
 
 版本命令应输出 `git-time-machine 0.1.0`。最后一条命令打开项目自己的历史。首次同步需要联网安装依赖，之后可以用本地仓库离线浏览。
 
-也可以从 [CI 成功记录](https://github.com/enndmeve/GitTimeMachine/actions/runs/51958097571) 的 Artifacts 下载 Wheel。Windows 单文件 EXE 可按[打包指南](docs/windows.md)在本地构建。
+也可以登录 GitHub，打开 [main 分支的成功构建列表](https://github.com/enndmeve/GitTimeMachine/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)，选择最新一次成功运行，在 Artifacts 中下载并解压 `git-time-machine-build`，找到其中的 `.whl` 文件。[课程报告对应的构建记录](https://github.com/enndmeve/GitTimeMachine/actions/runs/51960183717)可用于核对版本。Windows 单文件 EXE 可按[打包指南](docs/windows.md)在本地构建。
 
 ## 复现一次版本比较
 
