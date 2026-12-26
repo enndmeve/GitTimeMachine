@@ -77,3 +77,27 @@ def test_code_markup():
     html = render_code("@@ -4 +8 @@\n-old\n+<b>new</b>", True)
     assert "&lt;b&gt;" in html
     assert " 4 " in html and " 8 " in html
+
+
+def test_filtered_export(window, sample_repo, monkeypatch):
+    from git_time_machine.statistics_ui import QFileDialog, StatisticsDialog
+
+    window.open_repo(sample_repo)
+    settle(window)
+    window.search.setText("second")
+    window.stats.click()
+    assert window.stats_pool.waitForDone(10000)
+    QApplication.processEvents()
+    dialog = window.findChild(StatisticsDialog)
+    assert dialog.chart.renderer().isValid()
+    assert len(dialog.data.commits) == 1
+    path = sample_repo.parent / "统计.html"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args: (str(path), ""))
+    dialog.export.click()
+    html = path.read_text(encoding="utf-8")
+    assert "标题 second" in html
+    assert window.commits[0].oid[:12] in html and window.commits[1].oid[:12] not in html
+    dialog.close()
+    window.search.setText("no matches")
+    window.filter_history()
+    assert not window.stats.isEnabled()

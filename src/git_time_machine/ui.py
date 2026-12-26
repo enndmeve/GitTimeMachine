@@ -24,8 +24,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .analysis import analyze
 from .changes import Comparison
 from .git_reader import Repository
+from .statistics_ui import StatisticsDialog
 from .views import STYLE, Timeline, logo, render_code
 
 
@@ -91,6 +93,8 @@ class Window(QMainWindow):
         self.setWindowIcon(icon)
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(3)
+        self.stats_pool = QThreadPool(self)
+        self.stats_pool.setMaxThreadCount(1)
         self.events = Events()
         self.events.finished.connect(self.complete)
         self.generation = 0
@@ -108,6 +112,8 @@ class Window(QMainWindow):
         self.project = label("选择本地 Git 仓库")
         self.branch = label("", "accent")
         self.refresh = button("刷新", self.reload)
+        self.stats = button("开发统计", self.open_stats)
+        self.stats.setEnabled(False)
         self.refresh.setEnabled(False)
         choose = button("打开仓库", self.choose)
         choose.setObjectName("open")
@@ -118,6 +124,7 @@ class Window(QMainWindow):
             self.project,
             self.branch,
             None,
+            self.stats,
             self.refresh,
             choose,
         )
@@ -237,6 +244,30 @@ class Window(QMainWindow):
         self.status.setText("只读浏览    ·    仅显示已提交的内容")
         self.callback(result)
 
+    def open_stats(self):
+        if self.timer.isActive():
+            self.filter_history()
+        if not self.history.count():
+            return
+        repo = self.repo
+        commits = tuple(
+            self.history.item(i).data(Qt.UserRole) for i in range(self.history.count())
+        )
+        filters = [self.branch_name]
+        for key, field in zip(("标题", "作者", "自", "至"), self.inputs):
+            if field.text().strip():
+                filters.append(f"{key} {field.text().strip()}")
+        scope = "  ·  ".join(filters)
+        dialog = StatisticsDialog(self, repo.root.name + "  /  " + scope)
+        events = Events()
+        events.finished.connect(dialog.receive, Qt.QueuedConnection)
+        dialog.events = events
+        cancel = dialog.cancelled
+        dialog.open()
+        self.stats_pool.start(
+            Read(events, 0, lambda: analyze(repo, commits, scope, cancel.is_set))
+        )
+
     def choose(self):
         path = QFileDialog.getExistingDirectory(self, "选择本地仓库")
         if path:
@@ -265,6 +296,7 @@ class Window(QMainWindow):
 
     def loaded(self, result):
         self.repo, branch, self.commits = result
+        self.branch_name = branch
         for field in self.inputs:
             field.setEnabled(True)
         self.project.setText(self.repo.root.name[:36])
@@ -290,6 +322,7 @@ class Window(QMainWindow):
         self.history.clear()
         self.clear_details()
         self.count.setText("0")
+        self.stats.setEnabled(False)
         if not self.repo:
             return
         keyword, author, start, end = [f.text().strip().casefold() for f in self.inputs]
@@ -315,6 +348,7 @@ class Window(QMainWindow):
         n = self.history.count()
         self.count.setText(str(n))
         if n:
+            self.stats.setEnabled(True)
             self.history.setCurrentRow(0)
         else:
             self.viewer.setPlainText(
