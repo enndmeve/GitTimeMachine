@@ -59,7 +59,7 @@ def test_rename_binary_delete(sample_repo):
     assert Comparison.between(repo, "HEAD", "HEAD^").files()[0].status == "A"
 
 
-def test_merge(sample_repo):
+def test_merge(sample_repo, monkeypatch, capsys):
     git(sample_repo, "switch", "-c", "feature")
     (sample_repo / "extra").write_text("new")
     commit(sample_repo)
@@ -69,12 +69,19 @@ def test_merge(sample_repo):
     diff = Comparison.single(repo, "HEAD")
     assert diff.first_parent and diff.start == repo.resolve("HEAD^1")
     assert diff.files() == [Change("A", "extra", None, 1, 0)]
+    monkeypatch.setattr(
+        sys, "argv", ["git-time-machine", "-C", str(sample_repo), "show"]
+    )
+    main()
+    assert "第一父提交" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
     "args,expected",
     [
         (["log", "--keyword", "sec"], "1 条提交"),
+        (["log", "--author", "no-such-user"], "无匹配提交"),
+        (["show", "--file", "notes.txt", "--patch"], "-first"),
         (["show", "--file", "notes.txt"], "second"),
         (["diff", "HEAD", "HEAD^", "--patch"], "+first"),
         (["diff", "HEAD", "HEAD"], "无差异"),
@@ -86,3 +93,34 @@ def test_commands(sample_repo, monkeypatch, capsys, args, expected):
     )
     main()
     assert expected in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "args,message",
+    [
+        (["show", "--file", "missing.txt"], "变更列表"),
+        (["diff", "HEAD", "invalid-ref"], "无法读取"),
+        (["log", "--since", "2026-02-01", "--until", "2026-01-01"], "开始日期"),
+    ],
+)
+def test_command_errors(sample_repo, monkeypatch, capsys, args, message):
+    monkeypatch.setattr(
+        sys, "argv", ["git-time-machine", "-C", str(sample_repo), *args]
+    )
+    with pytest.raises(SystemExit) as result:
+        main()
+    assert result.value.code == 2
+    assert message in capsys.readouterr().err
+
+
+def test_binary_cli(sample_repo, monkeypatch, capsys):
+    (sample_repo / "image.bin").write_bytes(b"abc\x00def")
+    commit(sample_repo)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["git-time-machine", "-C", str(sample_repo), "show", "--file", "image.bin"],
+    )
+    main()
+    output = capsys.readouterr().out
+    assert "二进制文件" in output and "abc" not in output.splitlines()[-1]

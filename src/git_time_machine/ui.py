@@ -254,7 +254,7 @@ class Window(QMainWindow):
             self.history.item(i).data(Qt.UserRole) for i in range(self.history.count())
         )
         filters = [self.branch_name]
-        for key, field in zip(("标题", "作者", "自", "至"), self.inputs):
+        for key, field in zip(("标题", "作者", "自", "至"), self.inputs, strict=True):
             if field.text().strip():
                 filters.append(f"{key} {field.text().strip()}")
         scope = "  ·  ".join(filters)

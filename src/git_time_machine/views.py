@@ -100,7 +100,10 @@ def render_code(text: str, patch: bool) -> str:
     rows = []
     old = new = 0
     in_hunk = False
-    for number, line in enumerate(text.split("\n")[:5000], 1):
+    lines = text.split("\n", 5000)
+    if not lines[-1]:
+        lines.pop()
+    for number, line in enumerate(lines[:5000], 1):
         bg, fg = "#0d121b", "#d0dced"
         left, right = "", str(number)
         if patch:
@@ -130,7 +133,7 @@ def render_code(text: str, patch: bool) -> str:
             f'<tr bgcolor="{bg}"><td style="white-space:pre;color:#788da9">{gutter}</td>'
             f'<td style="white-space:pre;color:{fg}">{escape(line.expandtabs(4))}</td></tr>'
         )
-    if text.count("\n") >= 5000:
+    if len(lines) > 5000:
         rows.append('<tr><td colspan="2">仅预览前 5000 行</td></tr>')
     return (
         '<table width="100%" cellspacing="0" cellpadding="2">'

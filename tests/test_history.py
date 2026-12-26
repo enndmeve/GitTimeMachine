@@ -33,3 +33,12 @@ def test_empty_and_invalid(tmp_path):
         Repository(tmp_path)
     subprocess.run(["git", "init", "-b", "main"], cwd=tmp_path, check=True)
     assert Repository(tmp_path).history() == []
+
+
+def test_missing_git(tmp_path, monkeypatch):
+    def missing(*args, **kwargs):
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(subprocess, "run", missing)
+    with pytest.raises(GitError, match="Git 安装路径"):
+        Repository(tmp_path)

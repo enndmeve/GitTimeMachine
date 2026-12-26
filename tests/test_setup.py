@@ -7,6 +7,13 @@ import pytest
 from git_time_machine import main
 
 
+def test_help_without_arguments(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["git-time-machine"])
+    main()
+    output = capsys.readouterr().out
+    assert all(name in output for name in ("log", "show", "diff"))
+
+
 def test_version(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["git-time-machine", "--version"])
     with pytest.raises(SystemExit) as result:

@@ -62,13 +62,17 @@ uv run git-time-machine -C ../demo show HEAD --file README.md
 ## 测试和检查
 
 ```sh
-uv run pytest -q
-uv run ruff check .
-uv run ruff format --check .
+uv run --locked pytest -q --cov=git_time_machine --cov-branch --cov-report=term-missing --cov-report=json
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked pre-commit install
+uv run --locked pre-commit run --all-files
 uv build
 ```
 
-测试在临时目录中创建独立的 Git 仓库，用固定的测试身份和时间生成样例提交。
+每个本地副本只需执行一次 `pre-commit install`。提交时钩子运行 Ruff 静态检查和格式检查，发现问题会阻止提交。修改代码后单独运行上面的 pytest 命令，终端列出未覆盖的位置，`coverage.json` 的 `totals` 提供语句和分支的独立计数。
+
+测试使用临时 Git 仓库、固定身份和提交时间，覆盖首次提交、合并、重命名、删除、二进制文件、筛选和双版本比较。Qt 测试默认离屏运行，检查文件树、原文切换、比较方向和报告导出。报告测试还会检查 HTML 转义与跨年度汇总。真实系统文件选择框、不同屏幕缩放下的布局和大型仓库性能仍需人工验证。
 
 ## 许可证
 
