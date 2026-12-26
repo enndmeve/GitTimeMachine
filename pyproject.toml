@@ -8,10 +8,15 @@ authors = [
     { name = "enndmeve", email = "356795425+enndmeve@users.noreply.github.com" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "pyside6-essentials>=6.7,<7",
+]
 
 [project.scripts]
 git-time-machine = "git_time_machine:main"
+
+[project.gui-scripts]
+git-time-machine-gui = "git_time_machine.ui:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]

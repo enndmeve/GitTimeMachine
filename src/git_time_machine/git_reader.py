@@ -44,6 +44,7 @@ class Repository:
                     *args,
                 ],
                 cwd=self.root,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 capture_output=True,
                 env=env,
             )
