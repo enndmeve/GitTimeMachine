@@ -74,6 +74,12 @@ uv build
 
 测试使用临时 Git 仓库、固定身份和提交时间，覆盖首次提交、合并、重命名、删除、二进制文件、筛选和双版本比较。Qt 测试默认离屏运行，检查文件树、原文切换、比较方向和报告导出。报告测试还会检查 HTML 转义与跨年度汇总。真实系统文件选择框、不同屏幕缩放下的布局和大型仓库性能仍需人工验证。
 
+## 持续集成
+
+每次推送和向 main 提交拉取请求时，[GitHub Actions](https://github.com/enndmeve/GitTimeMachine/actions/workflows/ci.yml) 会在 Windows 上按锁文件恢复依赖，运行 Ruff 和 pytest，并使用 Qt 离屏模式测试界面。也可在 Actions 页面手动触发。
+
+打开成功的运行记录，在 Artifacts 区域下载 `git-time-machine-build`。解压后，`dist/` 中包含 Wheel 和源码分发包，`coverage.json` 记录本次测试覆盖率。
+
 ## 许可证
 
 [MIT](LICENSE)
