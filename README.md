@@ -1,17 +1,44 @@
 # GitTimeMachine · 代码时光机
 
-通过桌面时间轴或命令行回顾本地 Git 提交，比较两个版本，查看文件原文和逐行差异。桌面端还提供开发统计和离线 HTML 报告。[设计与验收场景](docs/design.md)
+[![Windows CI](https://github.com/enndmeve/GitTimeMachine/actions/workflows/ci.yml/badge.svg)](https://github.com/enndmeve/GitTimeMachine/actions/workflows/ci.yml)
 
-## 本地开发
+想知道某个功能在哪次提交中出现，或一次修复改了哪几行？GitTimeMachine 让学生和开发者在本地 Git 仓库中沿时间轴查找提交，对比历史版本，并把筛选后的开发统计导出为离线 HTML。读取历史使用 Git 对象，浏览时工作区和暂存区保持原样。
 
-准备 Git、Python 3.11 和 uv，在仓库根目录运行以下命令。
+![时间轴选中 990c93f，右侧显示 views.py 的预览行数修复](docs/timeline.png)
 
-```sh
+## 快速开始
+
+以下命令在 Windows x64、Python 3.11 和 Git for Windows 上验证。请先安装 Git 和 uv，确保终端能运行 `git --version` 和 `uv --version`。在 Windows 上建议选择纯英文路径，避免 Python 3.11 在部分中文环境下读取虚拟环境路径时出现编码错误。
+
+```powershell
+git clone https://github.com/enndmeve/GitTimeMachine.git
+Set-Location GitTimeMachine
 uv sync --locked
 uv run git-time-machine --version
+uv run git-time-machine-gui .
 ```
 
-预期输出为 `git-time-machine 0.1.0`。
+版本命令应输出 `git-time-machine 0.1.0`。最后一条命令打开项目自己的历史。首次同步需要联网安装依赖，之后可以用本地仓库离线浏览。
+
+也可以从 [CI 成功记录](https://github.com/enndmeve/GitTimeMachine/actions/runs/51958097571) 的 Artifacts 下载 Wheel。Windows 单文件 EXE 可按[打包指南](docs/windows.md)在本地构建。
+
+## 复现一次版本比较
+
+在完整克隆的项目根目录，比较初始化版本与第一次实现历史读取的版本。
+
+```sh
+uv run git-time-machine diff 7a42187 e37bc54
+```
+
+输出中的 A 表示新增文件。这个版本加入了 107 行历史读取代码和 35 行测试。
+
+```text
+7a42187b56490916994b572a8e5bcb1a643ef407 -> e37bc54973a002cfaf74573e32a7678c73aa6f6f
+A  +107 -0  src/git_time_machine/git_reader.py
+A  +35 -0  tests/test_history.py
+```
+
+在命令末尾追加 `--patch` 即可查看每一行的变化。下载源码 ZIP 时缺少 Git 历史，请使用上面的克隆命令复现示例。
 
 ## 桌面浏览
 
@@ -38,6 +65,8 @@ Git 读取在后台执行。浏览历史时无需切换分支。外部产生新�
 
 点击“导出 HTML 报告”，选择保存位置。单个 HTML 文件包含内嵌图表、筛选条件、每日数据、完整排行和提交清单，可以离线打开。分享前请检查作者名、文件路径和提交标题。
 
+![本仓库前八次提交的热力图、增删趋势和文件排行](docs/activity.png)
+
 ## 从提交记录找到代码变化
 
 在本项目根目录运行以下命令。第一条列出当前 HEAD 可达的提交，第二条显示最近一次提交的文件变动，第三条对比最近两个版本。
@@ -58,6 +87,10 @@ uv run git-time-machine -C ../demo show HEAD --file README.md
 作者和标题按子串匹配，忽略大小写。日期按本机时区计算，包含起止日。可用提交号替换 HEAD 或 HEAD^。比较顺序为起点到终点，工作区和暂存区的修改不参与比较。
 
 文件列表中的 A、M、D、R 分别表示新增、修改、删除、重命名。使用 `--file` 指定列表里的仓库相对路径，重命名时用新路径，删除时显示原内容。加上 `--patch` 查看逐行差异。首次提交以空树为基准，合并提交以第一父提交为基准。二进制文件仅标明类型。
+
+## 代码结构
+
+源码位于 [src/git_time_machine](src/git_time_machine)。`git_reader.py` 读取提交，`changes.py` 比较文件树。`cli.py` 和 `ui.py` 共用这套读取逻辑。`analysis.py` 汇总提交，`charts.py` 为桌面端和 HTML 报告生成相同的 SVG 图表。[设计与验收场景](docs/design.md)
 
 ## 测试和检查
 
